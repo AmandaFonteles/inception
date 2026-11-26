@@ -1,10 +1,14 @@
 stages:
   - lint
 
+default:
+  tags:
+    - inception-vm
+
 hello:
   stage: lint
-  image: debian:bookworm
   script:
     - echo "Pipeline $CI_PIPELINE_ID, commit $CI_COMMIT_SHORT_SHA"
-    - ls -la
+    - echo "Running as $(whoami) on $(hostname), in $(pwd)"
     - test ! -e secrets
+    - docker version
