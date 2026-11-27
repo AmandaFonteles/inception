@@ -19,3 +19,10 @@ hello:vm:
     - echo "Pipeline $CI_PIPELINE_ID, commit $CI_COMMIT_SHORT_SHA"
     - echo "Running as $(whoami) on $(hostname)"
     - docker version
+
+probe:vm:
+  stage: lint
+  tags:
+    - inception-vm
+  script:
+    - echo "Should never run"
