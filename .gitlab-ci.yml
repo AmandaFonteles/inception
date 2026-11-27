@@ -1,14 +1,21 @@
 stages:
   - lint
 
-default:
+hello:hosted:
+  stage: lint
+  image: alpine:3.22
+  script:
+    - cat /etc/os-release
+    - echo "Running as $(whoami) on $CI_RUNNER_DESCRIPTION"
+    - test ! -e secrets
+
+hello:vm:
+  stage: lint
   tags:
     - inception-vm
-
-hello:
-  stage: lint
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
   script:
     - echo "Pipeline $CI_PIPELINE_ID, commit $CI_COMMIT_SHORT_SHA"
-    - echo "Running as $(whoami) on $(hostname), in $(pwd)"
-    - test ! -e secrets
+    - echo "Running as $(whoami) on $(hostname)"
     - docker version
