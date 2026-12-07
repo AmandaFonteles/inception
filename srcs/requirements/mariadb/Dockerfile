@@ -5,7 +5,7 @@
 FROM debian:bookworm
 
 # Install MariaDB server
-RUN apt-get update && apt-get install -y mariadb-server && rm -rf /var/lib/apt/lists/*
+RUN apt-get update && apt-get install -y mariadb-server --no-install-recommends && rm -rf /var/lib/apt/lists/*
 
 # Copy the custom MariaDB server configuration file to the appropriate location
 COPY conf/50-server.cnf /etc/mysql/mariadb.conf.d/50-server.cnf

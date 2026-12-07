@@ -4,7 +4,7 @@
 FROM debian:bookworm
 
 # install  nginx and openssl
-RUN apt-get update && apt-get install -y nginx openssl \
+RUN apt-get update && apt-get install -y nginx openssl --no-install-recommends \
 	&& rm -rf /var/lib/apt/lists/*
 
 # create a folder for key and certificate
