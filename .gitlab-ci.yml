@@ -1,5 +1,16 @@
 stages:
   - lint
+  - build
+  - test
+  - deploy
+  - verify
+
+lint:dockerfiles:
+  stage: lint
+  image: hadolint/hadolint:v2.15.1-debian
+  script:
+    - hadolint --version
+    - hadolint srcs/requirements/*/Dockerfile
 
 hello:hosted:
   stage: lint

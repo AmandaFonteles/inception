@@ -15,7 +15,7 @@ WP_USER_PASSWORD="$(cat /run/secrets/wp_user_password)"
 # wp-settings.php is a core file: its absence proves the volume is unpopulated.
 if [ ! -f /var/www/html/wp-settings.php ]; then
 	# The trailing /. copies the contents of the directory, dotfiles included.
-	cp -r /var/www/wordpress/. /var/www/html/
+	cp -R /var/www/wordpress/. /var/www/html/
 fi
 
 # depends_on only waits for the container to start, not for mysqld to accept
@@ -29,6 +29,7 @@ for i in $(seq 30); do
 		DB_READY=1
 		break
 	fi
+	echo "waiting for mariadb (${i}/30)..."
 	sleep 1
 done
 
