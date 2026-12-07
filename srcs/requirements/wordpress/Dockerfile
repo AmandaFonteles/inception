@@ -21,12 +21,12 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 # Download, unpack to staging, delete the archive.
 # -P is where wget saves it, -C is where tar unpacks it.
 RUN mkdir -p /var/www \
-	&& wget https://wordpress.org/wordpress-7.0.2.tar.gz -P /tmp \
+	&& wget -q https://wordpress.org/wordpress-7.0.2.tar.gz -P /tmp \
 	&& tar -xzf /tmp/wordpress-7.0.2.tar.gz -C /var/www \
 	&& rm /tmp/wordpress-7.0.2.tar.gz
 
 # Download WP-CLI, make it executable, and move it to a directory in the PATH.
-RUN wget https://raw.githubusercontent.com/wp-cli/builds/gh-pages/phar/wp-cli.phar
+RUN wget -q https://raw.githubusercontent.com/wp-cli/builds/gh-pages/phar/wp-cli.phar
 RUN chmod +x wp-cli.phar && mv wp-cli.phar /usr/local/bin/wp
 
 COPY conf/www.conf /etc/php/8.2/fpm/pool.d/www.conf
