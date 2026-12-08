@@ -17,7 +17,7 @@ lint:shellscript:
   image: koalaman/shellcheck-alpine:v0.11.0
   script:
     - shellcheck --version
-    - shellcheck srcs/requirements/*/tools/*.sh
+    - shellcheck srcs/requirements/*/tools/*.sh srcs/requirements/tools/*.sh
 
 lint:compose:
   stage: lint
@@ -26,13 +26,12 @@ lint:compose:
     - docker compose version
     - docker compose -f srcs/docker-compose.yml config --quiet
 
-hello:hosted:
+lint:subject:
   stage: lint
   image: alpine:3.22
   script:
-    - cat /etc/os-release
-    - echo "Running as $(whoami) on $CI_RUNNER_DESCRIPTION"
     - test ! -e secrets
+    - sh srcs/requirements/tools/check_subject.sh
 
 hello:vm:
   stage: lint
