@@ -12,6 +12,14 @@ lint:dockerfiles:
     - hadolint --version
     - hadolint srcs/requirements/*/Dockerfile
 
+lint:shellscript:
+  stage: lint
+  image: koalaman/shellcheck-alpine:v0.11.0
+  script:
+    - shellcheck --version
+    - shellcheck srcs/requirements/*/tools/*.sh
+
+
 hello:hosted:
   stage: lint
   image: alpine:3.22
