@@ -1,2 +1,2 @@
 ignored:
-  - DL3008
+  - DL3008 # Debian removes old package versions; bookworm is the pin
