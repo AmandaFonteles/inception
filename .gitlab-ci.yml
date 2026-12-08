@@ -19,6 +19,12 @@ lint:shellscript:
     - shellcheck --version
     - shellcheck srcs/requirements/*/tools/*.sh
 
+lint:compose:
+  stage: lint
+  image: docker:29.10.1-cli
+  script:
+    - docker compose version
+    - docker compose -f srcs/docker-compose.yml config --quiet
 
 hello:hosted:
   stage: lint
