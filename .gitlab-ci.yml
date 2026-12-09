@@ -62,6 +62,6 @@ secret_detection:checker:
   variables:
     GIT_STRATEGY: none #skip git clone, the job only needs the report
   script:
-    - apk --no-cache jq
+    - apk add --no-cache jq
     - jq -r '.vulnerabilities[] | "\(.name) in \(.location.file):\(.location.start_line)"' gl-secret-detection-report.json
     - jq -e '.vulnerabilities | length == 0' gl-secret-detection-report.json
