@@ -5,6 +5,9 @@ stages:
   - deploy
   - verify
 
+include:
+  - template: Jobs/Secret-Detection.gitlab-ci.yml
+
 lint:dockerfiles:
   stage: lint
   image: hadolint/hadolint:v2.15.1-debian
