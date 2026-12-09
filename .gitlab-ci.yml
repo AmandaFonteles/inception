@@ -46,3 +46,22 @@ hello:vm:
     - echo "Pipeline $CI_PIPELINE_ID, commit $CI_COMMIT_SHORT_SHA"
     - echo "Running as $(whoami) on $(hostname)"
     - docker version
+
+# writing a job with the same name as a template merges the job's keys into it
+secret_detection:
+  artifacts:
+    access: developer
+    expire_in: 1 week
+    paths:
+      - gl-secret-detection-report.json
+
+secret_detection:checker:
+  stage: test
+  image: alpine:3.22
+  needs: [secret_detection]
+  variables:
+    GIT_STRATEGY: none #skip git clone, the job only needs the report
+  script:
+    - apk --no-cache jq
+    - jq -r '.vulnerabilities[] | "\(.name) in \(.location.file):\(.location.start_line)"' gl-secret-detection-report.json
+    - jq -e '.vulnerabilities | length == 0' gl-secret-detection-report.json
