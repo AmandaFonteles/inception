@@ -61,7 +61,7 @@ build:
     - make build
     - echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
     - |
-      for s in mariadb wordpress nginx; docker
+      for s in mariadb wordpress nginx; do
         docker tag "$s:1.0" "$CI_REGISTRY_IMAGE/$s:$CI_COMMIT_SHORT_SHA"
         docker push "$CI_REGISTRY_IMAGE/$s:$CI_COMMIT_SHORT_SHA"
       done
