@@ -63,7 +63,7 @@ build:
     - |
       for s in mariadb wordpress nginx; docker
         docker tag "$s:1.0" "$CI_REGISTRY_IMAGE/$s:$CI_COMMIT_SHORT_SHA"
-        docker push "$CI_REGISTRY_IMAGE/$S:$CI_COMMIT_SHORT_SHA"
+        docker push "$CI_REGISTRY_IMAGE/$s:$CI_COMMIT_SHORT_SHA"
       done
 
 # writing a job with the same name as a template merges the job's keys into it
