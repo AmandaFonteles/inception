@@ -1,6 +1,6 @@
 NAME		= inception
 SRCS_DIR	= srcs
-DATA_DIR	= /home/amanda/data
+DATA_DIR	= /home/afontele/data
 DATAS		= ${DATA_DIR}/mariadb ${DATA_DIR}/wordpress
 
 COMPOSE_FILE	= ${SRCS_DIR}/docker-compose.yml
