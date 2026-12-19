@@ -36,18 +36,6 @@ lint:subject:
     - test ! -e secrets
     - sh srcs/requirements/tools/check_subject.sh
 
-hello:vm:
-  stage: lint
-  tags:
-    - inception-vm
-  rules:
-    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
-  script:
-    - echo "Pipeline $CI_PIPELINE_ID, commit $CI_COMMIT_SHORT_SHA"
-    - echo "Running as $(whoami) on $(hostname)"
-    - docker version
-    - test -z "${DB_PASSWORD:-}" # temporary check
-
 build:
   stage: build
   image: docker:29.10.1-cli
@@ -67,7 +55,7 @@ build:
         docker push "$CI_REGISTRY_IMAGE/$s:$CI_COMMIT_SHORT_SHA"
       done
 
-secrets:proof:
+deploy:
   stage: deploy
   tags:
     - inception-vm
@@ -75,13 +63,17 @@ secrets:proof:
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
   environment:
     name: production
-    action: verify
+    url: https://afontele.42.fr
+  resource_group: production
+  dependencies: []   # no artifacts from other jobs in the deploy dir
   script:
-    - test -s "$DB_ROOT_PASSWORD"
-    - test -s "$DB_PASSWORD"
-    - test -s "$WP_ADM_PASSWORD"
-    - test -s "$WP_USER_PASSWORD"
-    - echo "4 secret files present and non-empty"
+    - rsync -a --delete --exclude=.git/ --exclude=secrets/ --exclude=srcs/.env ./ /srv/inception/
+    - install -d -m 700 /srv/inception/secrets
+    - install -m 600 "$DB_ROOT_PASSWORD" /srv/inception/secrets/db_root_password.txt
+    - install -m 600 "$DB_PASSWORD" /srv/inception/secrets/db_password.txt
+    - install -m 600 "$WP_ADM_PASSWORD" /srv/inception/secrets/wp_adm_password.txt
+    - install -m 600 "$WP_USER_PASSWORD" /srv/inception/secrets/wp_user_password.txt
+    - make -C /srv/inception
 
 # writing a job with the same name as a template merges the job's keys into it
 secret_detection:
