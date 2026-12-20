@@ -24,6 +24,7 @@ check_refused() {
 
 # succeeds if a handshake with protocol $1 works; SECLEVEL=0 so the
 # client itself never refuses an old protocol: only the server decides
+# shellcheck disable=SC2329 # called indirectly, as an argument of check/check_refused
 tls() {
 	docker exec "$NAME" openssl s_client -connect 127.0.0.1:443 "$1" -cipher 'DEFAULT@SECLEVEL=0'
 }
