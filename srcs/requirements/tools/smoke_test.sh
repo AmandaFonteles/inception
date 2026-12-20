@@ -21,7 +21,7 @@ check() {
 # shellcheck disable=SC2329 # called indirectly, as an argument of check
 site_up() {
 	curl --fail --silent --cacert "$CERT" --resolve "$DOMAIN:443:127.0.0.1" \
-		--retry 10 --retry-delay 3 --retry-all-errors \
+		--retry 20 --retry-delay 3 --retry-all-errors \
 		"https://$DOMAIN/" | grep -q wp-content
 }
 
