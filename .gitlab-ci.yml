@@ -116,3 +116,14 @@ test:nginx:
   script:
     - echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
     - sh srcs/requirements/tools/test_nginx.sh "$CI_REGISTRY_IMAGE/nginx:$CI_COMMIT_SHORT_SHA"
+
+verify:smoke:
+  stage: verify
+  tags:
+    - inception-vm
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+  needs: [deploy]
+  dependencies: []
+  script:
+    - sh srcs/requirements/tools/smoke_test.sh
