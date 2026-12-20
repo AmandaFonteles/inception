@@ -7,6 +7,7 @@ stages:
 
 include:
   - template: Jobs/Secret-Detection.gitlab-ci.yml
+  - template: Jobs/Container-Scanning.gitlab-ci.yml
 
 lint:dockerfiles:
   stage: lint
@@ -43,7 +44,7 @@ build:
     - docker:29.10.1-dind
   variables:
     DOCKER_TLS_CERTDIR: "/certs"
-  needs: [lint:dockerfiles, lint:shellscript, lint:compose, lint:subject] # without build wait for the whole lint stage (including hello:vm)
+  needs: [lint:dockerfiles, lint:shellscript, lint:compose, lint:subject] # without build wait for the whole lint stage (including any lint added but not included here)
   script:
     - docker info # check if job can reach daemon before the build
     - apk add --no-cache make
@@ -93,3 +94,13 @@ secret_detection:checker:
     - apk add --no-cache jq
     - jq -r '.vulnerabilities[] | "\(.name) in \(.location.file):\(.location.start_line)"' gl-secret-detection-report.json
     - jq -e '.vulnerabilities | length == 0' gl-secret-detection-report.json
+
+container_scanning:
+  parallel:
+    matrix:
+      - SERVICE: [mariadb, wordpress, nginx] # 3 jobs, one per image
+  variables:
+    CS_IMAGE: "$CI_REGISTRY_IMAGE/$SERVICE:$CI_COMMIT_SHORT_SHA"
+  artifacts:
+    access: developer
+    expire_in: 1 week
