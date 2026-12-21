@@ -30,7 +30,8 @@ at all: NGINX has no `listen 80` directive and port 80 is not published.
 ## Instructions
 
 Full setup from a clean clone is in **DEV_DOC.md**. Day-to-day usage is in
-**USER_DOC.md**. The short version:
+**USER_DOC.md**. The CI/CD pipeline is described in **CI_CD.md**. The short
+version:
 
 ```
 make        # create host data dirs, build the images, start the stack
@@ -45,11 +46,37 @@ Prerequisites that live on the host, not in this repository, and must exist
 before `make` will work:
 
 - Docker Engine and the `docker compose` v2 plugin.
-- `srcs/.env`, copied from `srcs/.env.example`.
-- The four password files under `secrets/`.
+- The four password files under `secrets/` (not in the repository).
 - A `127.0.0.1 afontele.42.fr` line in `/etc/hosts`.
 
 DEV_DOC.md walks through each one.
+
+## CI/CD
+
+On top of the mandatory part, every push goes through a GitLab CI/CD
+pipeline. It automates what `make` does; the project still runs with a plain
+`make` and no CI.
+
+```
+lint ──▶ build ──▶ test ──▶ deploy ──▶ verify
+```
+
+- **lint**: hadolint, ShellCheck, `docker compose config`, and the subject's
+  rules checked as code (no `latest`, no `network: host`, no infinite loops…).
+- **build**: `make build`, then the images are pushed to the project
+  registry under the commit's SHA.
+- **test**: Secret Detection (fails on any committed credential), Container
+  Scanning of each image, and runtime checks of NGINX (PID 1, port 443 only,
+  TLS 1.2/1.3 only).
+- **deploy** and **verify**, on `main` only: a protected GitLab Runner on the
+  VM runs `make`, then a smoke test checks the live site.
+
+Checks run on GitLab-hosted runners; only `main` can reach the VM, and only
+the deploy job receives the passwords. Design, setup, security choices and
+the problems met along the way: **[CI_CD.md](CI_CD.md)**.
+
+Repository and pipelines: https://gitlab.com/AmandaFonteles/inception
+(mirrored to GitHub).
 
 ## Project description
 
@@ -71,15 +98,19 @@ environment.
 ### Sources included
 
 - `srcs/docker-compose.yml` — service, network, volume, and secret definitions.
-- `srcs/.env.example` — non-secret configuration: domain, database name,
+- `srcs/.env` — non-secret configuration: domain, database name,
   database user, WordPress usernames, emails, site title.
 - `srcs/requirements/mariadb/` — Dockerfile, `conf/50-server.cnf`,
   `tools/initialization.sh`.
 - `srcs/requirements/wordpress/` — Dockerfile, `conf/www.conf`,
   `tools/initialization.sh`.
 - `srcs/requirements/nginx/` — Dockerfile, `conf/nginx.conf`.
-- `secrets/` — `.example` templates only. The real password files are
-  gitignored.
+- `srcs/requirements/tools/` — check scripts used by the CI/CD pipeline and
+  runnable by hand: `check_subject.sh`, `test_nginx.sh`, `smoke_test.sh`.
+- `.gitlab-ci.yml`, `.hadolint.yml` — the CI/CD pipeline and its Dockerfile
+  linter settings (see CI_CD.md).
+- `secrets/` — not in the repository (gitignored). The four password files
+  are created on each machine; DEV_DOC.md explains how.
 
 ### Main design choices
 
@@ -223,6 +254,16 @@ runs `mkdir -p` first.
 
 - php-fpm configuration — https://www.php.net/manual/en/install.fpm.configuration.php
 
+**GitLab CI/CD**
+
+- `.gitlab-ci.yml` keyword reference — https://docs.gitlab.com/ci/yaml/
+- CI/CD variables — https://docs.gitlab.com/ci/variables/
+- Environments — https://docs.gitlab.com/ci/environments/
+- GitLab Runner, shell executor — https://docs.gitlab.com/runner/executors/shell/
+- Secret Detection — https://docs.gitlab.com/user/application_security/secret_detection/
+- Container Scanning — https://docs.gitlab.com/user/application_security/container_scanning/
+- More in CI_CD.md, "References".
+
 **42**
 
 - The Inception subject PDF.
@@ -235,3 +276,16 @@ AI was used as a helper tool, in a question-and-answer mode:
 - finding relevant sources
 - providing detailed explanation
 - reviewing specific parts of code and helping with debug
+
+For the CI/CD pipeline (CI_CD.md), added after the mandatory part, AI
+(Claude) was used as a mentor:
+
+- proposing the week plan and the order of the stages, and explaining each
+  GitLab concept before I used it;
+- reviewing each change I pushed, and finding the cause of failures from the
+  job logs I pasted;
+- helping write CI_CD.md.
+
+The choices were mine: GitLab, a public project, the secrets in CI/CD
+variables, keeping `srcs/.env` in the repository. Every job was run and
+checked on my own GitLab project and VM.

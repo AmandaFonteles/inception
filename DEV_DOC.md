@@ -3,8 +3,8 @@
 How to set this project up from nothing, build it, and work on it.
 For day-to-day operation see USER_DOC.md.
 
-Everything here is done inside the Debian virtual machine, not on the host
-that runs VirtualBox.
+Everything here is done inside the virtual machine (ParrotOS, which is based
+on Debian), not on the host that runs VirtualBox.
 
 ## 1. Prerequisites
 
@@ -12,7 +12,7 @@ that runs VirtualBox.
 
 | Requirement | Why |
 |---|---|
-| Debian (VM guest) | The subject requires the project to run in a VM. |
+| A Debian-based VM (here ParrotOS) | The subject requires the project to run in a VM. |
 | Docker Engine | Builds and runs the containers. |
 | `docker compose` v2 plugin | Reads `srcs/docker-compose.yml`. Invoked as `docker compose`, two words. |
 | `make` | Not installed by default on a minimal Debian. `make` is the required entry point of the project, so without it nothing starts. |
@@ -67,23 +67,21 @@ even with all three containers healthy.
 ## 2. Setup from scratch
 
 ```bash
-git clone <repository-url> inception
+git clone https://gitlab.com/AmandaFonteles/inception.git inception
+# or the GitHub mirror: https://github.com/AmandaFonteles/inception.git
 cd inception
 ```
 
-The repository deliberately does **not** contain any credential. Two things
-have to be created by hand before the first build. Both are gitignored, and
-`make` fails without them.
+The repository deliberately does **not** contain any credential. The four
+password files have to be created by hand before the first build (2.2); they
+are gitignored, and `make` fails without them.
 
 ### 2.1 The environment file
 
-```bash
-cp Documents/.env inception/srcs/.env
-```
-
-`srcs/.env` holds non-secret configuration only: the domain name, the database
-name, the database user, the two WordPress usernames and emails, and the site
-title. It contains no password.
+`srcs/.env` is in the repository: there is nothing to create. It holds
+non-secret configuration only: the domain name, the database name, the
+database user, the two WordPress usernames and emails, and the site title.
+It contains no password.
 
 Edit `srcs/.env` if you are deploying under a
 different login or domain — and if you change `DOMAIN_NAME`, change it in
@@ -97,26 +95,30 @@ project otherwise.
 
 ### 2.2 The secret files
 
-Four files, one password each, under `secrets/`. Only `.example` templates are
-committed; the real files never are.
+Four files, one password each, under `secrets/` at the repository root. The
+folder is not in the repository at all.
 
 ```bash
-cd secrets
-echo -n 'CHOOSE_A_ROOT_PASSWORD'  > db_root_password.txt
-echo -n 'CHOOSE_A_DB_PASSWORD'    > db_password.txt
-echo -n 'CHOOSE_AN_ADMIN_PASSWORD' > wp_adm_password.txt
-echo -n 'CHOOSE_A_USER_PASSWORD'  > wp_user_password.txt
-cd ..
+( umask 077; mkdir -p secrets
+  for f in db_root_password db_password wp_adm_password wp_user_password; do
+    read -rsp "$f: " v; printf '%s' "$v" > "secrets/$f.txt"; echo
+  done )
 ```
 
-`echo -n` suppresses the trailing newline. A newline would become part of the
-password, since the entrypoints read the whole file with `cat`.
+- `read -s` reads each password without showing it, so it never appears on
+  screen or in the shell history (an `echo 'password' > file` would stay in
+  `~/.bash_history`).
+- `printf '%s'` writes no trailing newline. A newline would become part of
+  the password, since the entrypoints read the whole file with `cat`.
+- `umask 077` makes the folder `700` and the files `600`: readable by you
+  only.
 
-Restrict the permissions:
+To generate strong random values instead of choosing them:
+`openssl rand -hex 24`.
 
-```bash
-chmod 600 secrets/*.txt
-```
+If the VM is also deployed by the CI/CD pipeline, use the same four values
+as the GitLab CI/CD variables (CI_CD.md): MariaDB and WordPress keep the
+passwords they were first set up with.
 
 Check what you have, without printing the contents:
 
@@ -126,17 +128,17 @@ wc -c secrets/*.txt     # byte counts must match your password lengths exactly
 ```
 
 If a count is one byte larger than expected, a newline slipped in — rewrite
-that file with `echo -n`.
+that file with the command above.
 
 ### 2.3 Confirm nothing sensitive is tracked
 
 ```bash
-git check-ignore -v srcs/.env secrets/db_password.txt
+git check-ignore -v secrets/db_password.txt
 git status --short
 ```
 
-The first command must print a matching `.gitignore` rule for each path. The
-second must not list `.env` or any `secrets/*.txt`.
+The first command must print the `secrets/` rule from `.gitignore`. The
+second must not list anything under `secrets/`.
 
 ## 3. Build and launch
 
@@ -220,8 +222,10 @@ package, which these images do not all install.
 ### Images
 
 ```bash
-make ps
+docker image ls
 ```
+
+Expect `mariadb`, `wordpress` and `nginx`, each tagged `1.0`. Never `latest`.
 
 ### Volumes
 
@@ -350,3 +354,25 @@ Changing the *published* port is different: NGINX's `443:443` in
 host side of it means the site moves to `https://afontele.42.fr:<newport>`.
 Changing the container side means changing `listen` in `nginx.conf` and
 `EXPOSE` too.
+
+## 7. Continuous integration
+
+Every push to the GitLab repository runs the CI/CD pipeline described in
+CI_CD.md. Before pushing, the same checks can be run by hand:
+
+```bash
+sh srcs/requirements/tools/check_subject.sh          # the subject's rules (lint:subject)
+docker compose -f srcs/docker-compose.yml config -q  # the Compose file is valid (lint:compose)
+sh srcs/requirements/tools/test_nginx.sh nginx:1.0   # NGINX: PID 1, port 443, TLS versions (test:nginx)
+sh srcs/requirements/tools/smoke_test.sh             # the running stack (verify:smoke)
+```
+
+Each script prints one `ok` or `FAIL` line per check and exits with 1 if
+anything failed.
+
+On the VM deployed by CI, the live stack runs from `/srv/inception` as the
+`gitlab-runner` user. Fixed container names, port 443 and the data paths allow
+only one stack per Docker host: stop the CI stack first
+(`sudo -u gitlab-runner make -C /srv/inception down`) before running `make`
+from your own clone, and give it back to CI afterwards (`make down`, then
+retry the `deploy` job in GitLab).

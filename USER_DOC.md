@@ -24,6 +24,11 @@ Stopping or deleting the containers does not touch either directory.
 
 All commands are run from the repository root, on the VM.
 
+If the stack was deployed by the CI/CD pipeline (see CI_CD.md), it lives in
+`/srv/inception` and belongs to the `gitlab-runner` user. Run the same
+targets as that user, for example
+`sudo -u gitlab-runner make -C /srv/inception ps`.
+
 ```bash
 make          # build the images if needed and start all three containers
 make stop     # stop the containers, keep them
@@ -91,7 +96,9 @@ secrets/wp_user_password.txt     WordPress author password
 ```
 
 The files are created by hand;
-DEV_DOC.md explains how.
+DEV_DOC.md explains how. On the VM deployed by CI/CD, the deploy job writes
+them to `/srv/inception/secrets/` from GitLab CI/CD variables (CI_CD.md,
+"Secrets: three layers").
 
 Non-secret configuration — domain, database name, database user, WordPress
 usernames, emails, site title — is in `srcs/.env`.
@@ -146,9 +153,9 @@ docker exec wordpress cat /proc/1/comm
 docker exec mariadb cat /proc/1/comm
 ```
 
-Expect `mysqld`, `php-fpm: master process`, and `nginx -g daemon off;`
-respectively. If PID 1 were a shell or a `tail`, the container would not be
-tied to the service it is supposed to run.
+Expect `nginx`, `php-fpm8.2` and `mysqld`, in that order. If PID 1 were a
+shell or a `tail`, the container would not be tied to the service it is
+supposed to run.
 
 ### The site answers over TLS, and only over TLS
 
@@ -159,15 +166,29 @@ curl -I  http://afontele.42.fr         # expect a connection failure
 
 `-k` accepts the self-signed certificate; `-I` requests headers only.
 
-Protocol versions:
+Protocol versions. TLS 1.2 and 1.3 must work:
 
 ```bash
-curl -Ik -tlsv1.1 --tls-max 1.1 https://afontele.42.fr
-curl -Ik -tlsv1.2 --tls-max 1.2 https://afontele.42.fr
-curl -Ik -tlsv1.3 --tls-max 1.3 https://afontele.42.fr
+curl -kI --tlsv1.2 --tls-max 1.2 https://afontele.42.fr   # expect a 200 status
+curl -kI --tlsv1.3 --tls-max 1.3 https://afontele.42.fr   # expect a 200 status
 ```
 
-The first two complete a handshake and print the certificate. The third fails.
+TLS 1.1 must be refused. Test it with OpenSSL inside the NGINX container,
+with the client's security level lowered, so that only the server can be the
+one refusing (a modern client may refuse TLS 1.1 on its own, which would
+prove nothing):
+
+```bash
+docker exec nginx openssl s_client -connect 127.0.0.1:443 -tls1_1 \
+  -cipher 'DEFAULT@SECLEVEL=0' </dev/null
+```
+
+Expect a handshake failure and no certificate.
+
+All of these checks, and a few more, run in one go with
+`sh srcs/requirements/tools/smoke_test.sh` (live site) and
+`sh srcs/requirements/tools/test_nginx.sh nginx:1.0` (TLS versions and
+ports of the NGINX image).
 
 ### The database is reachable and not empty
 
